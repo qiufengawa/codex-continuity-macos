@@ -89,7 +89,7 @@ struct ContentView: View {
     @State private var progressTitle = ""
     @State private var progressDetail = ""
     @State private var progressTimer: Timer?
-    @State private var progressToken = 0
+    @State private var progressGeneration = 0
     @State private var pulse = false
 
     private let codexHome = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".codex")
@@ -490,7 +490,7 @@ struct ContentView: View {
         work: @escaping () throws -> T,
         completion: @escaping (Result<T, Error>) -> Void
     ) {
-        let token = startProgress(title: title, detail: detail)
+        let generation = startProgress(title: title, detail: detail)
         DispatchQueue.global(qos: .userInitiated).async {
             let result: Result<T, Error>
             do {
@@ -500,14 +500,14 @@ struct ContentView: View {
             }
             DispatchQueue.main.async {
                 completion(result)
-                finishProgress(token: token)
+                finishProgress(generation: generation)
             }
         }
     }
 
     private func startProgress(title: String, detail: String) -> Int {
-        progressToken += 1
-        let token = progressToken
+        progressGeneration += 1
+        let generation = progressGeneration
         progressTimer?.invalidate()
         progressTitle = title
         progressDetail = detail
@@ -515,27 +515,27 @@ struct ContentView: View {
         isBusy = true
         pulse = false
         DispatchQueue.main.async {
-            if token == progressToken {
+            if generation == progressGeneration {
                 pulse = true
             }
         }
         progressTimer = Timer.scheduledTimer(withTimeInterval: 0.12, repeats: true) { _ in
-            guard token == progressToken else { return }
+            guard generation == progressGeneration else { return }
             if progress < 0.92 {
                 let remaining = 0.92 - progress
                 progress += max(0.01, remaining * 0.1)
             }
         }
-        return token
+        return generation
     }
 
-    private func finishProgress(token: Int) {
-        guard token == progressToken else { return }
+    private func finishProgress(generation: Int) {
+        guard generation == progressGeneration else { return }
         progressTimer?.invalidate()
         progressTimer = nil
         progress = 1.0
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
-            guard token == progressToken else { return }
+            guard generation == progressGeneration else { return }
             isBusy = false
             pulse = false
             progressTitle = ""
