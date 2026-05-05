@@ -1,0 +1,10 @@
+.DS_Store
+*.swp
+*.tmp
+.omx/
+__pycache__/
+*.pyc
+.build/
+DerivedData/
+dist/
+*.xcuserdata/
